@@ -23,5 +23,17 @@ node src/cli.js help
 - `lane`、`packets`、`observations`、`quality`、`monitor` 和 `diagnose` 提供管理端发现缺失与乱序的查询。 `review-anomaly` 保存复核意见，不把曾经冲突的链恢复为可信。
 - `preview` 接收 plot、starts、ends。报告必须覆盖完整观测窗，所有预期帧及对应的有效观测量都实际接收，且时段已经封闭。 `publish-report` 使用同样范围和 expectChecksum，报告改变后必须重新预览；已有报告可用 prior 关联。报告撤下或之后状态变化不破坏原有签章事实。
 - `historical-report` 按原发布截点重放；`report-bundle` 生成可独立核验的报告及可找到的单帧签章回执。一份离线证明只能证明其给出的证据，离线时不能证明此刻报告未撤下。 `inspect` 独立对照权威记录、接收链与物化观测。 `freeze` 生成私有 SQLite 快照及独立签章清单，`verify-copy` 验证独立快照。
+
+### 分口径披露
+
+同一份已发布报告可面向不同业务组办理不同披露范围与粒度，所有办理过程进入签章账本。
+
+- `add-disclosure-group` 接收 group、label，登记业务组；`close-disclosure-group` 停用并级联收窄其未了结授权。 `disclosure-groups`、`disclosure-grants`、`disclosures` 分别查询业务组、授权与已发出材料。
+- `grant-disclosure` 按 group、report 办理授权。粒度 `exact` 只保留跨来源汇总的精确统计（count/sum/min/max）与可用性，不含任何单来源范围、帧证据或回执；粒度 `bucketed` 须附 `bands` 批准区间（从零开始、连续、标签唯一），只给出各统计落入的区间标签和可用性说明，数值超出已批准区间会在发出时拒绝而非静默归并。
+- 同一业务组同时持有多个范围的报告时，系统检查组合后的可披露范围：观测区与时间窗重叠但策略摘要不同的授权进入 `pending` 待核，无法确定时不发出材料；`review-disclosure-grant` 由人工 `confirm` 或 `reject`。不同观测区或同策略的组合直接成立。
+- `issue-disclosure` 仅在存在有效（active）授权、报告未撤下且组合检查通过时发出。材料是原始报告在该策略下的确定性派生，经 Ed25519 签章并绑定原报告号、修订、摘要 checksum 与策略摘要，可由 `disclosure-envelope` 取件。
+- `revoke-disclosure-grant` 收窄许可后立即停止按原口径取得新材料；已发出的历史材料不删除、不改写，其签章仍可由具备权限的复核方核验。在线 `verify-disclosure` 会从原始报告重新派生披露文档逐字节比对（证明对应关系，而非仅声明“已脱敏”），并标注授权当前是否仍活跃。
+- 离线审核机只需要 `receipt-key` 取得的公钥与披露信封：本机 `verify-disclosure <公钥文件> <披露材料>` 或库函数 `verifyOffline` 即可核验签章、报告锚点、区间一致性，并内置最小证明泄漏自检（低精度材料出现精确读数或单来源证据字段即判无效）。离线同样不能证明报告此刻未撤下。
+
  
 所有读数与标识都是本地合成样本。HTTP 接收面限本机回环，消息签章校验真实性和完整性。采集端 HMAC 材料及中心数据库必须由私有路径保护。报告与账本是独立用途，账本快照含内部数据和登记材料，只提供给系统管理员。

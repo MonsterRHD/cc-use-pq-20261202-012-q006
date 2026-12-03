@@ -5,6 +5,7 @@ import * as archive from './persistence/archive.js';
 import { Center } from './center.js';
 import * as deliveryRecovery from './ingest/recovery.js';
 import { verifyBundle } from './reports/bundle.js';
+import { verifyOffline as verifyDisclosureOffline } from './reports/disclosure.js';
 import { Outbox } from './ingest/outbox.js';
 import { createServer, listen } from './ingest/transport.js';
 
@@ -16,6 +17,8 @@ const HELP = `fieldwatch-ledger
   serve <账本> <签章材料> <本机端口>
   freeze <账本> <签章材料> <备份路径> <清单路径>
   verify-copy <账本> <签章材料> <备份路径> <清单路径>
+  verify-bundle <回执公钥文件> <报告证明包>
+  verify-disclosure <回执公钥文件> <离线披露材料>
   submit <账本> <签章材料> <帧JSON>
   outbox <目录> <配置JSON> append <读数JSON>
   outbox <目录> <配置JSON> report
@@ -42,6 +45,9 @@ async function run(args) {
   }
   if (mode==='verify-bundle' && rest.length===2) {
     return verifyBundle(readPrivate(rest[0],88).toString('ascii'),load(rest[1],16*1024*1024));
+  }
+  if (mode==='verify-disclosure' && rest.length===2) {
+    return verifyDisclosureOffline(readPrivate(rest[0],88).toString('ascii'),load(rest[1],16*1024*1024));
   }
   if (mode === 'outbox' && rest.length >= 3) {
     const [folder, config, action, ...options] = rest;

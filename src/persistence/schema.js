@@ -53,6 +53,24 @@ CREATE TABLE reports (
   ends INTEGER NOT NULL, revision INTEGER NOT NULL, summary TEXT NOT NULL, checksum TEXT NOT NULL,
   created INTEGER NOT NULL, status TEXT NOT NULL, prior INTEGER REFERENCES reports(number)
 );
+CREATE TABLE disclosure_groups (
+  code TEXT PRIMARY KEY, label TEXT NOT NULL, created INTEGER NOT NULL, closed INTEGER
+);
+CREATE TABLE disclosure_grants (
+  number INTEGER PRIMARY KEY,
+  "group" TEXT NOT NULL REFERENCES disclosure_groups(code),
+  report INTEGER NOT NULL REFERENCES reports(number),
+  precision TEXT NOT NULL, bands TEXT, policy TEXT NOT NULL, policy_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active', created INTEGER NOT NULL, decided INTEGER, reviewed INTEGER NOT NULL DEFAULT 0, note TEXT
+);
+CREATE TABLE disclosures (
+  number INTEGER PRIMARY KEY,
+  "group" TEXT NOT NULL REFERENCES disclosure_groups(code),
+  report INTEGER NOT NULL REFERENCES reports(number),
+  grant INTEGER NOT NULL REFERENCES disclosure_grants(number),
+  precision TEXT NOT NULL, policy_hash TEXT NOT NULL, report_checksum TEXT NOT NULL,
+  document TEXT NOT NULL, document_hash TEXT NOT NULL, proof TEXT NOT NULL, created INTEGER NOT NULL
+);
 CREATE TABLE journal (
   number INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL, subject TEXT NOT NULL,
   details TEXT NOT NULL, previous TEXT NOT NULL, signature TEXT NOT NULL
@@ -64,4 +82,7 @@ CREATE INDEX source_epoch ON assignments(source,epoch,starts);
 CREATE INDEX observation_time ON observations(assignment,stamp);
 CREATE INDEX report_plot ON reports(plot,starts,ends,revision);
 CREATE INDEX anomaly_state ON anomalies(state,number);
+CREATE UNIQUE INDEX grant_open ON disclosure_grants("group",report) WHERE status IN ('active','pending');
+CREATE INDEX grant_group ON disclosure_grants("group",status);
+CREATE INDEX disclosure_group ON disclosures("group",created);
 `;

@@ -18,6 +18,7 @@ import * as receipts from './reports/receipts.js';
 import * as comparison from './reports/comparison.js';
 import * as quality from './reports/quality.js';
 import * as query from './reports/query.js';
+import * as disclosure from './reports/disclosure.js';
 import * as integrity from './persistence/integrity.js';
 
 const MUTATE = {
@@ -25,12 +26,16 @@ const MUTATE = {
   'rotate-source': sources.rotate, 'retire-source': sources.retire,
   'open-assignment': schedule.open, 'cancel-assignment': schedule.cancel, 'review-anomaly': anomalies.conclude,
   'publish-report': publication.create, 'withdraw-report': publication.withdraw,
+  'add-disclosure-group': disclosure.addGroup, 'close-disclosure-group': disclosure.closeGroup,
+  'grant-disclosure': disclosure.grant, 'review-disclosure-grant': disclosure.reviewGrant,
+  'revoke-disclosure-grant': disclosure.revokeGrant, 'issue-disclosure': disclosure.issue,
 };
 const LOOKUP = {
   plots: plots.list, sources: sources.list, assignments: schedule.list, lane: queue.status,
   packets: queue.history, anomalies: anomalies.list, observations: query.series,
   quality:quality.dashboard,'quality-overview':quality.overview,preview: coverage.preview, reports: publication.list, report: publication.view,
   receipts:receipts.list,'source-timeline':sourceReview.timeline,'evidence-index':diagnosis.evidenceIndex,'compare-reports':comparison.compare,'report-source':comparison.sourceProof,
+  'disclosure-groups':disclosure.listGroups,'disclosure-grants':disclosure.listGrants,'disclosures':disclosure.listDisclosures,
 };
 
 export class Center {
@@ -99,6 +104,8 @@ export class Center {
       if (action === 'verify-statement') return this.journal.check(db, raw);
       if (action === 'report-proof') return publication.issue(db, raw, this.journal);
       if (action === 'verify-report') return publication.verify(db, raw, this.journal);
+      if (action === 'disclosure-envelope') return disclosure.fetchEnvelope(db, raw);
+      if (action === 'verify-disclosure') return disclosure.verifyOnline(db, raw, this.journal);
       if (action === 'inspect') {
         record(raw);
         return integrity.inspect(db, this.journal);

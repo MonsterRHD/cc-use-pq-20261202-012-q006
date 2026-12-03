@@ -2,6 +2,7 @@ import { digest, canonical, sign, matches } from '../contract.js';
 import { ZERO } from './journal.js';
 import * as reconstruction from './reconstruct.js';
 import * as receipts from '../reports/receipts.js';
+import * as disclosure from '../reports/disclosure.js';
 import * as wire from '../ingest/wire.js';
 
 function issue(group, code, reason) {
@@ -181,12 +182,15 @@ export function inspect(db, journal) {
       for (const row of db.prepare('SELECT * FROM lanes').all()) {
         findings.push(...stream(db, row, events.get(row.assignment) ?? []));
       }
-      findings.push(...anomalyEvidence(db, events), ...reports(db, events), ...reconstruction.compare(db,events), ...receipts.audit(db,events,journal));
+      findings.push(...anomalyEvidence(db, events), ...reports(db, events), ...reconstruction.compare(db,events), ...receipts.audit(db,events,journal), ...disclosure.audit(db,events,journal));
     } catch {
       findings.push(issue('storage', 'internal', 'malformed'));
     }
   }
   const counts = Object.fromEntries(['plots','sources','assignments','packets','observations','anomalies','reports','receipts']
     .map(table => [table, db.prepare('SELECT count(*) AS value FROM '+table).get().value]));
+  counts.disclosureGroups = db.prepare('SELECT count(*) AS value FROM disclosure_groups').get().value;
+  counts.disclosureGrants = db.prepare('SELECT count(*) AS value FROM disclosure_grants').get().value;
+  counts.disclosures = db.prepare('SELECT count(*) AS value FROM disclosures').get().value;
   return { ok: sqlite && references && chain.ok && !findings.length, sqlite, references, chain, findings: findings.slice(0,100), counts };
 }
